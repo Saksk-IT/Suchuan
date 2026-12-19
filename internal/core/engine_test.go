@@ -153,12 +153,16 @@ func TestTransfer(t *testing.T) {
 			}
 		}
 	}
-	os.Remove(src)
+	// Pull can return before the sender processes the final acknowledgement
+	// and closes the source file. Windows refuses to delete the open file.
+	wait(t, func() bool { rows, _ := a.Snapshot(); return rows[0].Status == "已传完" })
+	wait(t, func() bool { return !a.Busy() && !b.Busy() })
+	if err := os.Remove(src); err != nil {
+		t.Fatal("remove transfer source", err)
+	}
 	if _, err = y.Pull(first); err != nil {
 		t.Fatal("cache missed")
 	}
-	wait(t, func() bool { rows, _ := a.Snapshot(); return rows[0].Status == "已传完" })
-	wait(t, func() bool { return !a.Busy() && !b.Busy() })
 	if !a.LockForUpdate() || !b.LockForUpdate() {
 		t.Fatal("completed transfer blocking upgrade")
 	}
