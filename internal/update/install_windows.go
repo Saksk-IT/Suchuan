@@ -2,7 +2,6 @@ package update
 
 import (
 	"bytes"
-	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -16,10 +15,6 @@ import (
 	"golang.org/x/sys/windows"
 	"suchuan/internal/secure"
 )
-
-func PublisherKey(create bool) (ed25519.PrivateKey, error) {
-	return secure.Key(filepath.Join(os.Getenv("LOCALAPPDATA"), "SuchuanPublisher", "release-key.dpapi"), create)
-}
 
 func (m *Manager) Prepare(hidden bool) error {
 	if m.State().Stage != "ready" {
