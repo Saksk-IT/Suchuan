@@ -1,6 +1,6 @@
 # 在多台电脑上开发速传
 
-用 GitHub 同步源代码和任务进展。每台机器各自克隆仓库、下载依赖和生成构建产物。应用的设备身份、配对数据、缓存和签名密钥留在各自的系统账户下。
+用 GitHub 同步源代码和任务进展。每台机器各自克隆仓库、下载依赖和生成构建产物。应用的设备身份、配对数据和缓存留在各自的系统账户下。正式更新由 GitHub Actions 签名，各开发机无需接触发布密钥。
 
 | 要确认的事情 | 去哪里看 |
 | --- | --- |
@@ -88,7 +88,7 @@ node test/webkit/settings.cjs
 
 **可选压力测试** 将 `SUCHUAN_MANY_TEST=1` 或 `SUCHUAN_LARGE_TEST=1` 写入当前终端环境后执行 `go test -count=1 -timeout=10m -run 'TestManyFileTransfers|TestLargeFileRoundTrip' ./internal/core`。前者生成 10,001 个小文件，后者传输超过 4 GiB 的文件，需要约 14 GiB 以上可用空间。
 
-提交 PR 后检查 Windows x64 和 macOS arm64 两项 CI，列出尚未覆盖的实机情况。合并后其他开发机快进同步 `main`。准备正式版本请按 [发版指南](docs/releasing.md) 操作。
+提交 PR 后检查 Windows x64 和 macOS arm64 两项 CI，列出尚未覆盖的实机情况。合并后其他开发机快进同步 `main`。正式发版由仓库所有者从任意电脑触发 [Release 工作流](https://github.com/Saksk-IT/Suchuan/actions/workflows/release.yml)。Agent 使用 [发版指南](docs/releasing.md) 中的跨平台命令。普通合并只跑 CI。
 
 ## 代码位置
 

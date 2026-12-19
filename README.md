@@ -82,6 +82,8 @@ go test ./...
 | Windows x64 · PowerShell 7 | `./build.ps1` |
 | macOS arm64 | `CGO_ENABLED=0 go run ./cmd/macbundle` |
 
+正式版由 GitHub Actions 在 Windows 和 Mac 上分别构建。签名和发布分步执行，发布后再从公开地址下载并验证两端更新。
+
 [开发与换机接手](CONTRIBUTING.md) · [项目规则](AGENTS.md) · [发版与恢复](docs/releasing.md) · [报告问题](https://github.com/Saksk-IT/Suchuan/issues/new/choose) · [安全问题](SECURITY.md)
 
 本项目采用 [MIT 许可证](LICENSE)。随程序分发的依赖适用各自的许可，见 [第三方声明](internal/ui/ThirdPartyNotices.txt) 和 [purego 许可](https://github.com/ebitengine/purego/blob/v0.11.3/LICENSE)。
