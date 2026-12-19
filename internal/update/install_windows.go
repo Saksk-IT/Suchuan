@@ -33,7 +33,7 @@ func (m *Manager) Prepare(hidden bool) error {
 		return Invalid
 	}
 	r, _, err := Parse(m.pending(), m.key)
-	if err != nil || !m.allowed(r) {
+	if err != nil || !m.allowed(r) || r != m.State().Candidate {
 		return Invalid
 	}
 	data, err := readSmall(exe, MaxPayload)
@@ -118,7 +118,7 @@ func Apply(args []string) error {
 	if e != nil || !bytes.Equal(orig, parent) {
 		return Invalid
 	}
-	r, payload, e := Parse(filepath.Join(dir, "pending.scup"), Public())
+	r, payload, e := Parse(filepath.Join(dir, pendingName), Public())
 	if e != nil || Order(r.Manifest.Version) <= Order(Version) {
 		return Invalid
 	}

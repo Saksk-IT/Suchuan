@@ -28,7 +28,7 @@ type Preferences struct {
 	Paused, Text, Images, Files, PNG, Tray, Reconnect, Notify bool
 	Theme, AutoMode                                           int
 	CacheMB, Days                                             int
-	Check, Share                                              bool
+	Check                                                     bool
 }
 
 func (s Preferences) valid() bool {
@@ -135,7 +135,7 @@ func New(dir string) (*Engine, error) {
 	if e = os.MkdirAll(a.Cache, 0700); e != nil {
 		return nil, e
 	}
-	a.prefs = Preferences{Text: true, Images: true, Files: true, PNG: true, Tray: true, Reconnect: true, Notify: true, CacheMB: 1024, Days: 1, Check: true, Share: true, AutoMode: 1}
+	a.prefs = Preferences{Text: true, Images: true, Files: true, PNG: true, Tray: true, Reconnect: true, Notify: true, CacheMB: 1024, Days: 1, Check: true, AutoMode: 1}
 	path := filepath.Join(dir, "settings.json")
 	if data, err := os.ReadFile(path); err == nil {
 		if json.Unmarshal(data, &a.prefs) != nil || !a.prefs.valid() {
@@ -146,8 +146,7 @@ func New(dir string) (*Engine, error) {
 	}
 	node.Handle = a.handle
 	node.OnEvent = a.Log
-	a.Updates = update.New(dir, node, func() (bool, bool, int) { p := a.Settings(); return p.Check, p.Share, p.AutoMode }, a.Log)
-	node.OnOnline = func(_ string) { a.Updates.Wake() }
+	a.Updates = update.New(dir, func() (bool, int) { p := a.Settings(); return p.Check, p.AutoMode }, a.Log)
 	a.touch()
 	return a, nil
 }
@@ -171,6 +170,9 @@ func (a *Engine) Start() error {
 }
 func (a *Engine) Stop() {
 	a.stopped.Store(true)
+	if a.Updates != nil {
+		a.Updates.Stop()
+	}
 	a.scheduleClean()
 	a.staging.Store(true)
 	a.Node.Close()
@@ -467,12 +469,6 @@ func (a *Engine) handle(p lan.Peer, f lan.Frame, c net.Conn) {
 		a.receive(p, f, c)
 	case "pull":
 		a.provide(p, f, c)
-	case "update-info", "update-get":
-		if a.Updates == nil {
-			lan.Write(c, lan.Frame{Op: "none"})
-		} else {
-			a.Updates.Serve(p, f, c)
-		}
 	}
 }
 func (a *Engine) receive(p lan.Peer, f lan.Frame, c net.Conn) {

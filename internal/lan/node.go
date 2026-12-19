@@ -132,7 +132,6 @@ type Node struct {
 	Address   string
 	OnPair    func()
 	OnEvent   func(string)
-	OnOnline  func(string)
 	Handle    func(Peer, Frame, net.Conn)
 	mu        sync.RWMutex
 	book      book
@@ -309,7 +308,6 @@ func (n *Node) Remove(id string) error { return n.change(Peer{ID: id}, false, tr
 func (n *Node) seen(id, addr string, f Frame) {
 	n.mu.Lock()
 	p, ok := n.book.Peers[id]
-	online := p.Online()
 	if ok {
 		system := platform(f.Platform)
 		if f.Op == "ping" || f.Op == "pong" {
@@ -327,9 +325,6 @@ func (n *Node) seen(id, addr string, f Frame) {
 		}
 	}
 	n.mu.Unlock()
-	if ok && !online && n.OnOnline != nil {
-		go n.OnOnline(id)
-	}
 }
 func IPAllowed(ip net.IP) bool {
 	return ip.To4() != nil && (ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast())
@@ -620,9 +615,6 @@ func (n *Node) negotiate(c *tls.Conn, p Peer, incoming bool) error {
 		return e
 	}
 	n.event("双方已确认配对，加密连接已建立")
-	if n.OnOnline != nil {
-		go n.OnOnline(p.ID)
-	}
 	return nil
 }
 func (n *Node) Scan() {

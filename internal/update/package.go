@@ -1,15 +1,14 @@
-// Package update implements the private LAN release format. The publisher
-// key is offline and independent of any peer's TLS key.
+// Package update verifies signed GitHub Releases and stages only native assets.
 package update
 
 import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"debug/pe"
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -20,16 +19,21 @@ import (
 	"suchuan/internal/secure"
 )
 
-var Version = "0.1.3"
+//go:embed VERSION
+var versionText string
+
+//go:embed release-public.txt
 var PublicHex string
 
+var Version = strings.TrimSpace(versionText)
+
 const MaxPayload = 128 << 20
-const Product = "suchuan/windows-amd64/stable/v1"
-const MacProduct = "suchuan/darwin-arm64/stable/v1"
+const Product = "suchuan/windows-amd64/github/v1"
+const MacProduct = "suchuan/darwin-arm64/github/v1"
 
 var Invalid = errors.New("更新包签名、版本或文件校验未通过")
 var Old = errors.New("版本过旧或已被标为启动异常")
-var Offline = errors.New("没有可用的更新来源")
+var Offline = errors.New("无法访问 GitHub，请稍后重试")
 
 type Manifest struct {
 	Product, Version, SHA256 string
@@ -65,11 +69,12 @@ func (r Release) validFor(key ed25519.PublicKey, product string) bool {
 	if e != nil || len(key) != 32 || len(sig) != 64 {
 		return false
 	}
-	if (product != Product && product != MacProduct && product != universalProduct) || m.Product != product || m.Size <= 0 || m.Size > MaxPayload || len(m.Notes) > 1800 || len(m.SHA256) != 64 || m.Expires <= time.Now().Unix() || Order(m.Version) < 0 {
+	if (product != Product && product != MacProduct) || m.Product != product || m.Size <= 0 || m.Size > MaxPayload || len(m.Notes) > 1024 || len(m.SHA256) != 64 || m.Expires <= time.Now().Unix() || Order(m.Version) < 0 {
 		return false
 	}
+	digest, err := hex.DecodeString(m.SHA256)
 	raw, e := json.Marshal(m)
-	return e == nil && ed25519.Verify(key, raw, sig)
+	return e == nil && err == nil && len(digest) == sha256.Size && ed25519.Verify(key, raw, sig)
 }
 func verifyPE(path string) error {
 	f, e := pe.Open(path)
@@ -94,30 +99,28 @@ func readSmall(path string, max int64) ([]byte, error) {
 	}
 	return b, nil
 }
-func Sign(exe, out, version, notes string, key ed25519.PrivateKey) error {
-	if verifyPE(exe) != nil || Order(version) < 0 {
-		return Invalid
-	}
-	data, e := readSmall(exe, MaxPayload)
-	if e != nil {
-		return e
-	}
-	return signData(data, Product, out, version, notes, key)
-}
 
-func signData(data []byte, product, out, version, notes string, key ed25519.PrivateKey) error {
+// SignAsset binds a normal release asset to its platform, version and expiry.
+// No private key or executable is included in the published JSON index.
+func SignAsset(data []byte, product, version, notes string, key ed25519.PrivateKey) (Release, error) {
+	if len(key) != ed25519.PrivateKeySize {
+		return Release{}, Invalid
+	}
 	hash := sha256.Sum256(data)
 	m := Manifest{product, version, hex.EncodeToString(hash[:]), int64(len(data)), time.Now().AddDate(1, 0, 0).Unix(), notes}
 	raw, e := json.Marshal(m)
 	if e != nil {
-		return e
+		return Release{}, e
 	}
 	r := Release{m, hex.EncodeToString(ed25519.Sign(key, raw))}
 	if !r.validFor(key.Public().(ed25519.PublicKey), product) {
-		return Invalid
+		return Release{}, Invalid
 	}
-	return savePackage(out, r, data)
+	return r, nil
 }
+
+// The local restart helper re-verifies the same metadata and bytes in one
+// atomic cache file. This file is never accepted as an external update source.
 func savePackage(path string, r Release, data []byte) error {
 	h, e := json.Marshal(r)
 	if e != nil || len(h) > 8192 {
@@ -155,8 +158,5 @@ func matches(r Release, data []byte) bool {
 	digest := sha256.Sum256(data)
 	return int64(len(data)) == r.Manifest.Size && hex.EncodeToString(digest[:]) == r.Manifest.SHA256
 }
-func Public() ed25519.PublicKey { b, _ := hex.DecodeString(PublicHex); return b }
+func Public() ed25519.PublicKey { b, _ := hex.DecodeString(strings.TrimSpace(PublicHex)); return b }
 func DefaultDir() string        { return filepath.Join(os.Getenv("LOCALAPPDATA"), "Suchuan") }
-func Description(r Release) string {
-	return fmt.Sprintf("%s · %.1f MB", r.Manifest.Version, float64(r.Manifest.Size)/(1<<20))
-}

@@ -63,9 +63,9 @@ type controller struct {
 	prepare           func()
 	openFolder        func(string) bool
 	chooseFiles       func() error
-	importUpdate      func()
-	installRequested  bool
-	deferUpgrade      bool
+
+	installRequested bool
+	deferUpgrade     bool
 }
 
 func newController(a *core.Engine, first bool) *controller {
@@ -189,8 +189,6 @@ func (c *controller) run(raw string) {
 			field = &p.Reconnect
 		case "Check":
 			field = &p.Check
-		case "Share":
-			field = &p.Share
 		default:
 			return
 		}
@@ -302,10 +300,6 @@ func (c *controller) run(raw string) {
 		e.Updates.Download()
 	case "cancelUpdate":
 		e.Updates.Cancel()
-	case "importUpdate":
-		if c.importUpdate != nil && e.Updates.State().Stage != "ready" {
-			c.importUpdate()
-		}
 	case "installUpdate":
 		if e.Updates.State().Stage == "ready" {
 			c.installRequested = true

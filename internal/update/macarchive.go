@@ -17,28 +17,6 @@ const (
 	macInfo = "Contents/Info.plist"
 )
 
-func SignMac(path, out, version, notes string, key ed25519.PrivateKey) error {
-	data, err := readSmall(path, MaxPayload)
-	if err != nil {
-		return err
-	}
-	if err = VerifyMacArchive(data, version, key.Public().(ed25519.PublicKey)); err != nil {
-		return err
-	}
-	return signData(data, MacProduct, out, version, notes, key)
-}
-
-func VerifyMacPackage(path string, key ed25519.PublicKey) (Release, []byte, error) {
-	r, b, e := parseFor(path, key, MacProduct)
-	if e != nil {
-		return Release{}, nil, e
-	}
-	if e = VerifyMacArchive(b, r.Manifest.Version, key); e != nil {
-		return Release{}, nil, e
-	}
-	return r, b, nil
-}
-
 // Accept exactly the app files produced by macbundle. The guide is not
 // installed inside the signed bundle. All callers verify the signed package
 // before staging. No archive name is allowed to choose a destination path.

@@ -5,7 +5,6 @@ package ui
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
@@ -759,39 +758,4 @@ func Run(e *core.Engine, hidden, first bool, health string) error {
 		ucall("DispatchMessageW", uintptr(unsafe.Pointer(&m)))
 	}
 	return nil
-}
-
-type openFile struct {
-	Size                           uint32
-	Owner, Instance                uintptr
-	Filter, Custom                 *uint16
-	MaxCustom, Index               uint32
-	File                           *uint16
-	MaxFile                        uint32
-	TitleBuffer                    *uint16
-	MaxTitle                       uint32
-	Initial, Title                 *uint16
-	Flags                          uint32
-	Offset, Ext                    uint16
-	Def                            *uint16
-	Data, Hook, Template, Reserved uintptr
-	Reserved2, FlagsEx             uint32
-}
-
-func selectPackage(owner uintptr) string {
-	filter := append(syscall.StringToUTF16("速传更新包 (*.scup)"), syscall.StringToUTF16("*.scup")...)
-	filter = append(filter, 0)
-	var buf [1024]uint16
-	o := openFile{Owner: owner, Filter: &filter[0], Index: 1, File: &buf[0], MaxFile: 1024, Flags: 0x81008, Title: str("选择已签名的速传更新包")}
-	o.Size = uint32(unsafe.Sizeof(o))
-	r, _, _ := windows.NewLazySystemDLL("comdlg32.dll").NewProc("GetOpenFileNameW").Call(uintptr(unsafe.Pointer(&o)))
-	runtime.KeepAlive(o)
-	if r == 0 {
-		return ""
-	}
-	path := windows.UTF16ToString(buf[:])
-	if !strings.EqualFold(filepath.Ext(path), ".scup") {
-		return ""
-	}
-	return path
 }

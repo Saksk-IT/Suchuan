@@ -47,7 +47,7 @@ func (v *screen) status() (string, string) {
 		sub = "恢复后仅同步新复制的内容"
 	case len(v.peers) == 0:
 		title = "等待配对"
-		sub = "添加同一局域网下的 Windows 电脑"
+		sub = "添加同一局域网下的 Windows 或 Mac 电脑"
 	case v.online() == 0:
 		title = "等待设备上线"
 	case !v.cfg.Text && !v.cfg.Images && !v.cfg.Files:

@@ -26,8 +26,6 @@ import (
 //go:embed Info.plist
 var plist string
 
-const macVersion = "0.1.3"
-
 func check(err error) {
 	if err != nil {
 		log.Fatal(err)
@@ -77,12 +75,10 @@ func bundle(dir, version, signer string) string {
 	exe := filepath.Join(contents, "MacOS", "Suchuan")
 	check(os.MkdirAll(filepath.Dir(exe), 0755))
 	check(os.MkdirAll(resources, 0755))
-	pin := strings.TrimSpace(string(read("release-public.txt")))
-	update.PublicHex = pin
 	if len(update.Public()) != 32 {
-		log.Fatal("invalid release key")
+		log.Fatal("invalid release public key")
 	}
-	ld := "-s -w -B gobuildid -X suchuan/internal/update.Version=" + version + " -X suchuan/internal/update.PublicHex=" + pin
+	ld := "-s -w -B gobuildid"
 	cmd := exec.Command("go", "build", "-trimpath", "-ldflags", ld, "-o", exe, "./cmd/suchuan")
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=darwin", "GOARCH=arm64", "GOARM64=v8.0", "GOWORK=off")
 	run(cmd)
@@ -136,7 +132,7 @@ func archive(app, version string) []byte {
 		}
 		check(add("速传.app/Contents/"+rel, mode, read(filepath.Join(app, "Contents", rel))))
 	}
-	help := bytes.Replace(read("Mac快速上手.txt"), []byte("速传 "+macVersion), []byte("速传 "+version), 1)
+	help := bytes.Replace(read("Mac快速上手.txt"), []byte("速传"), []byte("速传 "+version), 1)
 	check(add("Mac快速上手.txt", 0644, help))
 	check(z.Close())
 	r, e := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
@@ -155,10 +151,10 @@ func archive(app, version string) []byte {
 }
 
 func main() {
-	v := flag.String("version", macVersion, "release version")
+	v := flag.String("version", update.Version, "release version")
 	signer := flag.String("signer", "rcodesign", "cross-platform signing tool (outside macOS)")
 	flag.Parse()
-	if update.Order(*v) < 0 {
+	if *v != update.Version || update.Order(*v) < 0 {
 		log.Fatal("invalid version")
 	}
 	check(os.MkdirAll("build", 0755))
@@ -168,10 +164,10 @@ func main() {
 	app := bundle(dir, *v, *signer)
 	zipData := archive(app, *v)
 	check(update.VerifyMacArchive(zipData, *v, update.Public()))
-	name := "速传-" + *v + "-macOS-arm64.zip"
-	path := filepath.Join("dist", name)
+	name := update.MacAsset
+	path := filepath.Join("dist", "v"+*v, name)
+	check(os.MkdirAll(filepath.Dir(path), 0755))
 	check(os.WriteFile(path, zipData, 0644))
 	sum := fmt.Sprintf("%x  %s\n", sha256.Sum256(zipData), name)
-	check(os.WriteFile(path+".sha256", []byte(sum), 0644))
 	fmt.Printf("App: %s\nPackage: %s\n%s", app, path, sum)
 }

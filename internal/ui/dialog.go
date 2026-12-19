@@ -215,7 +215,7 @@ func (v *screen) dialog(p *paint) {
 		title("版本说明")
 		if s.Version == "" {
 			s.Version = update.Version
-			s.Notes = "支持双向文字、图片和文件同步，支持局域网自动更新。"
+			s.Notes = "通过 GitHub Releases 检查并下载新版，安装前验证发布签名与文件摘要。"
 		}
 		p.t("速传 "+s.Version, x, y+76, w, 16, p.blue, true)
 		p.message(x, y+105, w, s.Notes)

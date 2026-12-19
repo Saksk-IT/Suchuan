@@ -120,8 +120,7 @@ function updatePanel() {
   const v=esc(candidate.Version), version='速传 '+esc(state.Version);
   let title=version, detail=u.Message?esc(u.Message):'macOS 13 及以上 · Apple 芯片', control=button('checkUpdate','检查更新','btn','refresh');
   switch(u.Stage){
-    case 'checking': title='正在查询已配对的设备';control=button('cancelUpdate','取消检查');break;
-    case 'verify': title='正在验证更新包';control='';break;
+    case 'checking': title='正在查询 GitHub Releases';control=button('cancelUpdate','取消检查');break;
     case 'available': title='发现新版本 '+v;detail=version+' · '+bytes(candidate.Size);control=button('downloadUpdate','下载更新','btn primary');break;
     case 'download': title='正在下载 '+v;detail=esc(u.Percent)+'% · '+bytes(candidate.Size);control=button('cancelUpdate','取消下载');break;
     case 'ready': title='版本 '+v+' 已通过校验';detail='文件传输或等待粘贴期间不会重启。';control=button('installUpdate','重启并更新','btn primary');break;
@@ -130,14 +129,11 @@ function updatePanel() {
   const pending=['available','download','ready'].includes(u.Stage);
   const notes=pending&&candidate.Notes?`<p class="release">${esc(candidate.Notes)}</p>`:'';
   const after=u.Stage==='ready'?setting('推迟安装','本次保持当前版本',button('deferUpdate','下次启动时安装')):'';
-  const imp=['checking','download','verify','ready'].includes(u.Stage)?'':setting('导入更新包','支持通用或 Mac 版签名包（.scup）',button('importUpdate','选择更新包'));
-  return section('软件更新','<small>仅局域网</small>')+`<div class="panel">
+  return section('软件更新','<small>GitHub Releases</small>')+`<div class="panel">
     ${setting(title,detail,control)}${notes}${after}
-    ${setting('自动检查更新','启动、设备上线时及每 6 小时检查',toggle('switch','Check','自动检查更新',p.Check))}
+    ${setting('自动检查更新','启动时及每 6 小时访问 GitHub',toggle('switch','Check','自动检查更新',p.Check))}
     ${setting('发现新版本后','',select('autoMode',p.AutoMode,[[0,'仅提醒'],[1,'下载，下次启动安装'],[2,'下载，后台空闲时安装']],'更新策略'))}
-    ${imp}
-    ${setting('分享已验证的更新','允许已配对的 Mac 获取安装成功的版本',toggle('switch','Share','分享已验证的更新',p.Share))}
-  </div><p class="hint">新版来自已配对设备。在 Windows 端导入通用包后，这台 Mac 只下载适用版本。</p>`;
+  </div><p class="hint">仅下载 Saksk-IT/Suchuan 发布的 Apple 芯片正式版，安装前验证签名与文件摘要。检查更新不上传剪贴板内容或设备信息。</p>`;
 }
 function settings() {
   const p=state.Settings;

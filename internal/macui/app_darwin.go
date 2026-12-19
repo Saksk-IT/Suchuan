@@ -98,7 +98,6 @@ func Run() (err error) {
 		return fmt.Errorf("请检查登录钥匙串和本机设置。%w", e)
 	}
 	a := &app{controller: newController(engine, first), ns: ns, html: document(), startup: startup, lock: lock}
-	a.importUpdate = a.selectUpdate
 	if s := engine.Updates.State(); s.Stage == "ready" && (engine.Settings().AutoMode != 0 || engine.Updates.NextStart()) {
 		a.installRequested = true
 	} else if s.Message != "" {
@@ -280,26 +279,6 @@ func (a *app) tick() {
 	if time.Now().After(a.next) {
 		a.render()
 	}
-}
-
-func (a *app) selectUpdate() {
-	a.modal = true
-	defer func() { a.modal = false }()
-	panel := class("NSOpenPanel").Send(sel("openPanel"))
-	panel.Send(sel("setCanChooseFiles:"), true)
-	panel.Send(sel("setCanChooseDirectories:"), false)
-	panel.Send(sel("setAllowsMultipleSelection:"), false)
-	panel.Send(sel("setMessage:"), str("选择通用或 Mac 版 .scup 签名更新包"))
-	panel.Send(sel("setPrompt:"), str("导入更新包"))
-	if panel.Send(sel("runModal")) != 1 {
-		return
-	}
-	path := cocoa.String(panel.Send(sel("URL")).Send(sel("path")))
-	if !filepath.IsAbs(path) || filepath.Ext(path) != ".scup" {
-		a.flash("请选择 .scup 更新包")
-		return
-	}
-	a.engine.Updates.Import(path)
 }
 
 func (a *app) checkInstall() {

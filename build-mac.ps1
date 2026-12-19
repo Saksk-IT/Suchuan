@@ -1,18 +1,10 @@
+#requires -Version 7.0
 [CmdletBinding()]
-param(
-    [string]$Version = '0.1.3',
-    [string]$Notes = '支持通用更新包、大目录、富文本和表格粘贴，改进文件准备与缓存清理。'
-)
+param([string]$Version = (Get-Content -Raw -LiteralPath "$PSScriptRoot/internal/update/VERSION").Trim())
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    $localTools = Join-Path $env:LOCALAPPDATA 'ClipboardSyncTrial\build'
-    if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
-        $env:Path = "$localTools\go\bin;$env:Path"
-        $env:GOPATH = "$localTools\gopath"
-        $env:GOCACHE = "$localTools\gocache"
-    }
     $env:CGO_ENABLED = '0'
     $env:GOWORK = 'off'
     $env:GOOS = 'windows'
@@ -35,18 +27,6 @@ try {
     if ($Version) { $bundleArgs += @('-version', $Version) }
     & go run ./cmd/macbundle @bundleArgs
     if ($LASTEXITCODE -ne 0) { throw 'macOS build failed.' }
-    $zip = "dist\速传-$Version-macOS-arm64.zip"
-    $package = "build\速传-$Version-macOS-arm64.scup"
-    $publicKey = (Get-Content -LiteralPath 'release-public.txt' -Raw).Trim()
-    $publisher = Join-Path $PSScriptRoot 'build\publisher.exe'
-    & go build -o $publisher ./cmd/publisher
-    if ($LASTEXITCODE -ne 0) { throw 'Publisher build failed.' }
-    $actual = & $publisher -version $Version
-    if ($LASTEXITCODE -ne 0 -or $actual -cne $publicKey) { throw 'Release key does not match.' }
-    & $publisher -mac $zip -out $package -version $Version -notes $Notes | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'Mac package signing failed.' }
-    & $publisher -verify $package -mac $zip -version $Version -public $publicKey
-    if ($LASTEXITCODE -ne 0) { throw 'Mac package verification failed.' }
 } finally {
     Pop-Location
 }

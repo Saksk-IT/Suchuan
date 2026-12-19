@@ -18,6 +18,7 @@ func (p *paint) logo(x, y, size int) {
 	p.poly(0xffffff, 5, 17, 15, 5, 26, 5, 14, 19, 16, 12)
 	p.poly(0xe7f3ff, 27, 15, 17, 27, 6, 27, 18, 13, 16, 20)
 }
+
 // Artwork reuses the original vector drawings for the Mac app and its Retina display.
 func Artwork(name string, width int) []byte {
 	h := width
@@ -90,11 +91,6 @@ func (p *paint) icon(name string, x, y, sz int, col shade) {
 		frame(2, 4, 20, 16, 2)
 		line(2, 9, 22, 9)
 		line(5, 6.5, 6, 6.5)
-	case "import":
-		line(5, 2, 14, 2, 20, 8, 20, 22, 5, 22, 5, 2)
-		line(14, 3, 14, 8, 20, 8)
-		line(9, 15, 12, 12, 15, 15)
-		line(12, 12, 12, 19)
 	case "history":
 		p.DrawArc(12, 12, 9.4, 3.4, 9.1)
 		p.SetLineWidth(1.85)

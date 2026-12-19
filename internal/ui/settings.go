@@ -23,7 +23,7 @@ func (p *paint) group(title string, x, y, w int, rows ...setting) int {
 		if r.detail != "" {
 			v = 64
 		}
-		if r.key == "import" || r.key == "share" || r.key == "checkauto" {
+		if r.key == "checkauto" {
 			v = 62
 		}
 		if r.key == "policy" {
@@ -52,7 +52,7 @@ func (p *paint) group(title string, x, y, w int, rows ...setting) int {
 			tw = x + w - tx - 15
 		case r.value == "":
 			p.toggle(r.key, x+w-52, cy, r.on, rect{x + 1, y, w - 2, heights[i]})
-		case r.key == "purge" || r.key == "import":
+		case r.key == "purge":
 			p.button(r.key, r.value, x+w-135, cy-17, 116, false)
 			tw -= 68
 		default:
@@ -139,7 +139,7 @@ func (v *screen) settings(p *paint, x, w int) {
 			setting{"info", "截图", "可粘贴为图片，也可在桌面生成 PNG 文件。", "picture", false, ""},
 			setting{"info", "文件与文件夹", "粘贴时传输。聊天或上传前可在传输记录中准备文件。", "folder", false, ""})
 		p.icon("shield", x+9, y, 16, p.green)
-		p.t("仅与已配对的电脑直连。敏感内容可先暂停同步。", x+25, y, w-155, 13, p.secondary, false)
+		p.t("仅与已配对电脑同步。复制敏感内容前请暂停。", x+25, y, w-155, 13, p.secondary, false)
 		p.link("notices", "第三方软件声明", x+w-117, y, 117)
 	}
 }
@@ -147,31 +147,25 @@ func (v *screen) updates(p *paint, x, w int) {
 	s := v.version
 	c := v.cfg
 	title := "速传 " + update.Version
-	sub := "Windows x64    ·    试用版"
+	sub := "Windows x64    ·    GitHub Releases"
 	key, label := "check", "检查更新"
 	extra, more := "notes", "版本说明"
 	switch s.Stage {
 	case "checking":
 		title = "正在检查更新"
-		sub = "正在向已配对的局域网设备查询版本"
+		sub = "正在查询 GitHub Releases"
 		key = "cancelupdate"
 		label = "取消检查"
 		extra = ""
-	case "verify":
-		title = "正在验证更新包"
-		sub = "正在核对发布签名和文件摘要"
-		key = ""
-		label = "验证中"
-		extra = ""
 	case "download":
 		title = "正在下载 " + s.Candidate.Manifest.Version
-		sub = fmt.Sprintf("局域网直连   ·   %d%%", s.Percent)
+		sub = fmt.Sprintf("GitHub Releases   ·   %d%%", s.Percent)
 		key = "cancelupdate"
 		label = "取消下载"
 		extra = ""
 	case "current":
 		title = "未发现新版本"
-		sub = "已连接的电脑中没有更高版本"
+		sub = "GitHub 上没有更新的正式版"
 	case "available":
 		title = "发现新版本 " + s.Candidate.Manifest.Version
 		sub = "当前 " + update.Version + "    ·    " + pretty(s.Candidate.Manifest.Size)
@@ -214,22 +208,12 @@ func (v *screen) updates(p *paint, x, w int) {
 		p.link(extra, more, x+28+bw, 293, 78)
 	}
 	y := p.group("自动更新", x, 355, w,
-		setting{"checkauto", "自动检查更新", first("启动、设备上线时及每 6 小时检查", "仅在手动检查时查找新版本", c.Check), "refresh", c.Check, ""},
+		setting{"checkauto", "自动检查更新", first("启动时及每 6 小时访问 GitHub", "仅在手动检查时查找新版本", c.Check), "refresh", c.Check, ""},
 		setting{"policy", "发现新版本后", "", "download", false, modeNames[c.AutoMode]})
-	sharing := "可导入通用包或单平台签名包"
-	if s.Shared && c.Share {
-		sharing = "允许其他电脑获取本机的 " + update.Version + " 更新包"
-	}
-	if s.MacRelay != "" {
-		sharing = "已备好 Mac " + s.MacRelay + " 更新包"
-		if s.Shared {
-			sharing = "Windows " + update.Version + "  ·  macOS " + s.MacRelay
-		}
-	}
-	y = p.group("局域网分发", x, y-9, w,
-		setting{"import", "从本机导入", "导入一个通用包，Windows 和 Mac 自动选择各自版本", "drive", false, "导入更新包"},
-		setting{"share", "向已配对设备分享更新包", sharing, "devices", c.Share, ""})
-	info := "当前版本 " + update.Version + "    ·    仅局域网"
+	y = p.group("更新来源", x, y-9, w,
+		setting{"info", "GitHub Releases", "仅下载 Saksk-IT/Suchuan 发布的 Windows x64 正式版", "download", false, ""},
+		setting{"info", "安装前验证签名与文件摘要", "检查更新不上传剪贴板内容或设备信息", "shield", false, ""})
+	info := "当前版本 " + update.Version
 	if !s.Checked.IsZero() {
 		info = "上次检查   " + s.Checked.Format("15:04") + "    ·    " + info
 	}

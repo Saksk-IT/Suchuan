@@ -32,7 +32,7 @@ func TestWindowRendering(t *testing.T) {
 			p.compose()
 		}
 	}
-	s := screen{page: "home", name: "主力电脑", ip: "192.168.1.12", cfg: core.Preferences{Text: true, Images: true, Files: true, Tray: true, PNG: true, Notify: true, Reconnect: true, Check: true, Share: true, AutoMode: 1, CacheMB: 1024, Days: 1}}
+	s := screen{page: "home", name: "主力电脑", ip: "192.168.1.12", cfg: core.Preferences{Text: true, Images: true, Files: true, Tray: true, PNG: true, Notify: true, Reconnect: true, Check: true, AutoMode: 1, CacheMB: 1024, Days: 1}}
 	snap(s, "start", light, 1024, 718, 1, false)
 	s.modal = "welcome"
 	snap(s, "welcome", light, 1024, 718, 1, false)

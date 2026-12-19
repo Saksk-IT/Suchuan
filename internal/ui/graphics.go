@@ -69,8 +69,6 @@ func (p *paint) button(id, s string, x, y, w int, primary bool) {
 		}
 	case "check":
 		icon = "refresh"
-	case "import":
-		icon = "import"
 	case "download":
 		icon = "download"
 	}

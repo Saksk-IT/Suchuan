@@ -22,13 +22,14 @@ func TestMain(m *testing.M) {
 		os.Exit(m.Run())
 	}
 	PublicHex = os.Getenv("SUCHUAN_TEST_UPDATE_PROCESS")
+	Version = "1.2.2"
 	args := os.Args[1:]
 	if len(args) == 0 {
 		os.Exit(7)
 	}
 	switch args[0] {
 	case "--prepare":
-		mgr := New(DefaultDir(), nil, nil, func(string) {})
+		mgr := New(DefaultDir(), nil, func(string) {})
 		if mgr.DeferInstall() != nil || !mgr.NextStart() || mgr.Prepare(true) != nil {
 			os.Exit(2)
 		}
@@ -50,8 +51,8 @@ func TestMain(m *testing.M) {
 			os.Exit(4)
 		}
 		Version = "1.2.3"
-		mgr := New(DefaultDir(), nil, nil, func(string) {})
-		if mgr.Promote() != nil || !mgr.State().Shared {
+		mgr := New(DefaultDir(), nil, func(string) {})
+		if mgr.Promote() != nil {
 			os.Exit(5)
 		}
 		if _, err := HealthEvent(args[2], true); err != nil {
@@ -77,12 +78,16 @@ func TestInstallerProcess(t *testing.T) {
 			}
 			next := append(bytes.Clone(old), []byte("new release")...)
 			target := filepath.Join(root, "速传 测试.exe")
-			source := filepath.Join(root, "new.exe")
-			if os.WriteFile(target, old, 0700) != nil || os.WriteFile(source, next, 0700) != nil {
+
+			if os.WriteFile(target, old, 0700) != nil {
 				t.Fatal("write test exe")
 			}
 			pub, priv, _ := ed25519.GenerateKey(rand.Reader)
-			if err = Sign(source, filepath.Join(dir, "pending.scup"), "1.2.3", "test", priv); err != nil {
+			r, err := SignAsset(next, Product, "1.2.3", "test", priv)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = savePackage(filepath.Join(dir, pendingName), r, next); err != nil {
 				t.Fatal(err)
 			}
 			// Avoid inheriting the parent's output pipe in the detached helper.
@@ -117,8 +122,11 @@ func TestInstallerProcess(t *testing.T) {
 				if result != "ok" || !bytes.Equal(got, next) {
 					t.Fatal(result)
 				}
-				if _, _, err := Parse(filepath.Join(dir, "current.scup"), pub); err != nil {
-					t.Fatal(err)
+				if _, e := os.Stat(filepath.Join(dir, pendingName)); !os.IsNotExist(e) {
+					t.Fatal("staged payload retained")
+				}
+				if b, e := os.ReadFile(filepath.Join(dir, "installed")); e != nil || string(b) != "1.2.3" {
+					t.Fatal("version not recorded")
 				}
 				if _, e := os.Stat(filepath.Join(dir, "next-start")); !os.IsNotExist(e) {
 					t.Fatal("stale schedule")
@@ -127,7 +135,7 @@ func TestInstallerProcess(t *testing.T) {
 				if !bytes.Equal(got, old) {
 					t.Fatal("wrong recovery executable")
 				}
-				mgr := newManager(filepath.Join(root, "Suchuan"), nil, pub, nil, func(string) {})
+				mgr := managerForProduct(filepath.Join(root, "Suchuan"), pub, nil, nil, "1.2.2", Product)
 				if mgr.State().Stage == "ready" || mgr.blocked != Order("1.2.3") {
 					t.Fatal("repeated automatic install")
 				}

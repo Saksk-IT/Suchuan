@@ -297,14 +297,6 @@ func (a *app) action(id string) {
 		a.engine.Updates.Download()
 	case "cancelupdate":
 		a.engine.Updates.Cancel()
-	case "import":
-		if a.version.Stage == "ready" {
-			a.flash("已有待安装更新，请先完成安装")
-			return
-		}
-		if path := selectPackage(a.main.h); path != "" {
-			a.engine.Updates.Import(path)
-		}
 	case "install":
 		a.delayed = false
 		a.manualInstall = true
@@ -340,8 +332,6 @@ func (a *app) action(id string) {
 			p.Notify = !p.Notify
 		case "png":
 			p.PNG = !p.PNG
-		case "share":
-			p.Share = !p.Share
 		case "checkauto":
 			p.Check = !p.Check
 		default:
