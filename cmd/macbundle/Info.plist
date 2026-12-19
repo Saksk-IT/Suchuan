@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>app.suchuan.desktop</string>
+    <key>CFBundleName</key><string>速传</string>
+    <key>CFBundleDisplayName</key><string>速传</string>
+    <key>CFBundleExecutable</key><string>Suchuan</string>
+    <key>CFBundleIconFile</key><string>AppIcon.icns</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleShortVersionString</key><string>{{version}}</string>
+    <key>CFBundleVersion</key><string>{{version}}</string>
+    <key>CFBundleDevelopmentRegion</key><string>zh-Hans</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>速传需要发现附近的电脑，并与已配对的设备直接同步文字、截图和文件。</string>
+    <key>NSBonjourServices</key><array><string>_suchuan._tcp</string></array>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>速传需要读取你从“文稿”复制并发送给已配对设备的文件。</string>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>速传需要读取你从桌面复制并发送给已配对设备的文件。</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>速传需要读取你从“下载”复制并发送给已配对设备的文件。</string>
+</dict>
+</plist>

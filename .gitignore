@@ -1,0 +1,9 @@
+/build/
+/dist/
+/cmd/suchuan/*.syso
+/cmd/suchuan/suchuan.ico
+*.dpapi
+*.exe
+*.scup
+*.test
+

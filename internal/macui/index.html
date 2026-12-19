@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>速传</title>
+<style>
+:root{--day:url('{{day}}');--night:url('{{night}}')}
+{{css}}
+</style>
+</head>
+<body>
+<aside>
+  <header><img src="{{logo}}" width="34" height="34" draggable="false" alt="">速传</header>
+  <nav id="nav"></nav>
+  <div class="spacer"></div>
+  <nav id="tools"></nav>
+  <button class="local" data-op="me" title="编辑本机名称" id="local"></button>
+</aside>
+<main><div id="body" aria-live="polite"></div></main>
+<dialog aria-labelledby="modal-title" id="modal"></dialog>
+<div id="notice" role="status"></div>
+<script>{{js}}</script>
+</body></html>
