@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOWORK: 'off'
+  CGO_ENABLED: '0'
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-2025
+          - name: macOS arm64
+            os: macos-15
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+      - name: Check formatting and dependencies
+        shell: bash
+        run: |
+          set -eu
+          go version
+          go mod download
+          go mod verify
+          go mod tidy -diff
+          unformatted="$(gofmt -l cmd internal)"
+          if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
+      - run: go vet ./...
+      - run: go test -count=1 -timeout=180s -v ./...
+      - name: Build Windows zip and executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./build.ps1
+      - name: Build and verify Mac app
+        if: runner.os == 'macOS'
+        run: |
+          test "$(go env GOARCH)" = arm64
+          go run ./cmd/macbundle
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: runner.os == 'macOS'
+        with:
+          node-version: '24'
+      - name: Exercise WebKit controls with sample data
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p build/web-preview
+          SUCHUAN_MAC_PREVIEW="$PWD/build/web-preview" go test -count=1 -run '^TestLocalDocument$' ./internal/macui
+          npm ci --ignore-scripts --prefix test/webkit
+          node test/webkit/node_modules/playwright-core/cli.js install webkit
+          node test/webkit/clipboard.cjs
+          node test/webkit/settings.cjs

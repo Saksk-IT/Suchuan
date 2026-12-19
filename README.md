@@ -1,121 +1,87 @@
-# 速传 · Windows x64 与 macOS Apple 芯片版
+<p align="center">
+  <img src="docs/images/icon.png" width="78" height="78" alt="速传图标">
+</p>
 
-当前试用版为 **Mac / Windows 0.1.3**。两端共用局域网发现、配对、TLS 和内容传输协议，可直接配对。每台电脑单独生成设备身份。无需中转服务器。旧程序「速传-加入局域网.exe」的协议和配对码不通用。
+<h1 align="center">速传 · Suchuan</h1>
 
-| 设备 | 获取程序 | 使用说明 |
-| --- | --- | --- |
-| Apple M 系列，macOS 13 或更高版本 | [Mac ARM64 压缩包](dist/速传-0.1.3-macOS-arm64.zip) · [SHA-256](dist/速传-0.1.3-macOS-arm64.zip.sha256) | [Mac 快速上手](Mac快速上手.txt) |
-| Windows 10 / 11 x64 | [Windows 程序](dist/速传.exe) · [Windows 压缩包](dist/速传-0.1.3-Windows-x64.zip) | [Windows 快速上手](快速上手.txt) |
+<p align="center"><strong>在 Windows 上复制，在 Mac 上粘贴。反过来也一样。</strong></p>
 
-[Windows 与 Mac 通用更新包](dist/速传-0.1.3.scup) · [校验摘要](dist/SHA256SUMS.txt)
+<p align="center">
+  <a href="https://github.com/Saksk-IT/Suchuan/releases/latest"><img src="https://img.shields.io/github/v/release/Saksk-IT/Suchuan?label=Release&color=2563eb" alt="最新正式版"></a>
+  <a href="https://github.com/Saksk-IT/Suchuan/actions/workflows/ci.yml"><img src="https://github.com/Saksk-IT/Suchuan/actions/workflows/ci.yml/badge.svg" alt="Windows 与 macOS 测试"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-18875f" alt="MIT 许可证"></a>
+</p>
 
-从旧版升级时，Mac 0.1.0 和 0.1.1 需要用 ZIP 手动替换一次。旧版 Windows 和 Mac 0.1.2 可在已配对的开发机完成升级后通过局域网获取原格式的平台包。0.1.3 起可以在 Windows 上直接导入通用包。已有配对继续生效。两端都升级后，配对和在线检查会交换系统类型，旧设备未提供类型时只显示地址。各端独立记录直接配对的设备，不会自动授权第三台电脑。
+<p align="center">
+  <a href="https://github.com/Saksk-IT/Suchuan/releases/latest/download/Suchuan-Windows-x64.zip"><strong>下载 Windows x64</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/Saksk-IT/Suchuan/releases/latest/download/Suchuan-macOS-arm64.zip"><strong>下载 macOS Apple 芯片版</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/Saksk-IT/Suchuan/releases">版本记录</a>
+</p>
 
-## 复制、粘贴和缓存
+速传让同一局域网里的电脑共享剪贴板。每对设备核对一次六位数字，之后就能用熟悉的快捷键传文字、表格、截图和文件夹。无需账号或常开主机，剪贴板内容通过 TLS 1.3 在配对设备之间直传。
 
-- 两端都升级后，文字支持常用 HTML 格式和可编辑的表格，仍会同时提供纯文本。旧设备收到纯文字。会过滤脚本、外部图片、嵌入对象和本地文件链接。RTF、工作簿公式、宏、特殊样式不能保证保留，需要完整内容请传原文件。
-- 文件仍按需传输。接收端可在「传输记录」点「准备文件」，等待全部文件校验成功后，在接受附件的聊天或网页中粘贴。网页只接受拖放时，点「打开文件夹」拖入。目标程序决定是否支持多选和文件夹。临时目录只用于中转，上传完成前请保留当前剪贴板。
-- 单批最多 65,536 个文件和目录，清单 JSON 最多 64 MiB，独立于文件内容。每个相对路径限 768 个 UTF-16 单元，单个名称限 255 单元，仍要满足本机及目标文件系统的限制。Windows 相对路径超过 255 单元的清单请用「准备文件」。旧设备只支持原有的 4,096 项、255 单元相对路径和约 4 MiB 清单。
-- 文件内容采用 64 位长度和分块传输。文件总字节数不得超过有符号 64 位整数范围。Windows 的纯内存虚拟文件接口限单文件 64 MiB，较大文件请使用文件流或「准备文件」。下载前和长文件传输中会检查缓存盘剩余空间，预留 1 GiB。同盘粘贴可能同时占用缓存和目标两份空间。
-- 两端在设置中显示缓存用量，默认清理目标为 1 GiB，默认保留一天。程序启动、剪贴板更换和每 5 分钟会检查。自动清理为刚用过的批次保留约 2 分钟缓冲，按最旧优先回收超额、到期或磁盘空间不足时的闲置缓存。当前剪贴板和正在传输的文件受保护。复制新内容后可点「立即清理」。请将需要保留的文件粘贴到自己的文件夹。
-- 传输缓存分别在 `%LOCALAPPDATA%\Suchuan\Cache` 和 `~/Library/Application Support/Suchuan/Cache`。更新缓存另存于同级的 `Updates`。更新只保留各自的在用包、待安装包和恢复所需文件，开发端还保留可分发的 Mac 包。开发项目里的 `dist` 是手动管理的历史发布目录。
+| Windows | macOS |
+| :---: | :---: |
+| [![Windows 同步概览](docs/images/windows.png)](docs/images/windows.png) | [![macOS 同步概览](docs/images/macos.png)](docs/images/macos.png) |
 
-## Mac 版
+*界面预览使用示例设备和传输记录。点击图片可放大。*
 
-0.1.2 增加访达文件地址与文件列表的读取方式，接收单个文件或目录时改用系统剪贴板所有者按需提供文件地址。多选时优先逐项提供，失败后尝试提供整组文件。0.1.1 的启动修复保留。若启动异常，可在 `~/Library/Logs/Suchuan/startup.log` 查看最近一次启动的版本、时间和步骤。日志不记录剪贴板或配对内容。
+## 第一次连接
 
-1. 将 ZIP 原样拷到 Mac，在访达中解压，把「速传.app」拖入「应用程序」并打开。包内含 ARM64 可执行文件和应用图标。此试用包采用临时签名，未经 Apple 开发者 ID 签名和公证。遇到安全提示时请先核实来源，参见 [Apple 打开 App 的说明](https://support.apple.com/zh-cn/102445)。
-2. 按系统提示授权本地网络和剪贴板访问。用「添加设备」选择同一局域网的另一台电脑，必要时输入对方 IPv4。核对六位数字并在两端确认。Mac 上用 ⌘C 和 ⌘V，Windows 上用 Ctrl+C 和 Ctrl+V。
-3. 访达请求文件 URL 时会触发下载，部分剪贴板工具也可能提前请求。若显示「待准备」或无法直接粘贴，在菜单栏或「传输记录」选择「准备文件」，完成后再按一次 ⌘V。Mac 端从访达复制没有记录时，可用「传输记录 → 选择文件发送」指定文件。此操作会替换剪贴板，并向所有已允许发送的在线设备同步文件清单。请保留源文件并保持两端在线。
-4. 关闭窗口会保留菜单栏入口，⌘Q 退出。建议复制敏感内容前暂停同步。设备私钥使用登录钥匙串，设置、设备列表与临时缓存位于 `~/Library/Application Support/Suchuan/`。缓存内的文件和图片没有单独加密。
+1. **两台电脑都安装速传。** Windows 10 / 11 x64 解压后运行「速传.exe」，也可直接下载 [单文件 EXE](https://github.com/Saksk-IT/Suchuan/releases/latest/download/Suchuan-Windows-x64.exe)。macOS 13 或更高版本需要 Apple 芯片，请在 Mac 上解压，把「速传.app」拖进「应用程序」。
+2. **连接同一个可信局域网。** 给每台电脑起一个易认的名字。任选一端点击「添加设备」，选择另一台电脑。找不到时可手动输入对方的局域网 IPv4 地址。
+3. **核对两端的六位数字。** 只确认自己发起且数字一致的配对。在一端复制一行文字，到另一端按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 或 <kbd>⌘</kbd> + <kbd>V</kbd>。
 
-Mac 端使用 AppKit 菜单栏、系统 NSPasteboard 和 WebKit 窗口。界面资源嵌入本地程序，禁止外部页面导航。文件路径按 Windows 相对路径编码，不支持符号链接及 Windows 保留文件名。
+> Windows 版未做 Authenticode 签名。Mac 版采用临时签名，未经 Apple 开发者 ID 签名和公证。请从本仓库下载，核对 [SHA-256 摘要](https://github.com/Saksk-IT/Suchuan/releases/latest/download/SHA256SUMS.txt)。遇到系统安全提示可查看 [Apple 说明](https://support.apple.com/zh-cn/102445)。
 
-### Mac 局域网自动更新
+## 可以怎样用
 
-- 0.1.2 起可在「应用设置 → 软件更新」或菜单栏检查更新。默认在启动、配对设备上线和每 6 小时检查。可选仅提醒、自动下载后下次启动安装（默认）、自动下载后在关闭主窗口且空闲 30 秒时安装。存在文件传输、等待粘贴或配对时会推迟安装。
-- 在已配对的 Windows 0.1.3 或更新版中导入一次更高版本的 `速传-版本号.scup` 并开启更新包分享。Windows 验签后将 Mac 包单独保存，仅向请求 Mac 包的配对设备提供。在 Mac 端也可以直接导入。由更新包升级且通过启动检查的 Mac 可继续分享同一版本。没有互联网更新源，手动安装的 ZIP 本身不提供分发用的更新签名。
-- Windows 和 macOS 的发布清单分别绑定 Windows x64 EXE 和 Apple 芯片版 ZIP，产品标识不同。Mac 先核对签名、有效期、版本、长度和摘要，然后检查清单内的应用文件、架构、应用标识、内置公钥和系统签名。只允许在现有应用所在的可写目录更新，不能写入时请用 ZIP 手动替换。安装时交换新旧应用目录，新版需在两分钟内完成服务和界面启动，否则尝试换回旧版并记录失败版本。
+| 你复制的内容 | 到另一台电脑后 |
+| --- | --- |
+| 网页文字、表格 | 在编辑器或表格软件里粘贴，支持常见 HTML 样式和单元格。需要保留公式、宏或完整排版时请传原文件。 |
+| 截图与图片 | 在聊天框或画图应用中粘贴图像，也可在文件夹里粘贴成 PNG。聊天软件优先按附件处理时，可关闭 PNG 文件选项。 |
+| 文件与文件夹 | 在资源管理器或访达的目标目录粘贴。复制时先发送清单，接收端读取文件时再传内容。 |
+| 聊天附件、网页上传 | 在接收端的「传输记录」里点「准备文件」，完成后粘贴，或点「打开文件夹」拖入。 |
 
-### 构建及核验 Mac 版
+**文件传完之前**，请保持两端在线，保留原文件和当前剪贴板。有些剪贴板管理器会提前读取文件。更多操作见 [Windows 指南](快速上手.txt) 和 [Mac 指南](Mac快速上手.txt)。
 
-在项目根目录使用 Go 1.27 构建。Windows x64 发布机可运行以下 PowerShell 命令。脚本校验首次下载的 rcodesign 0.29.0，交叉编译并打包。生成 ZIP 需要 `release-public.txt`，另外生成分发用的签名更新包需要已有的发布私钥。
+## 隐私和网络
 
-```powershell
-.\build-mac.ps1 -Version 0.1.3
-$env:SUCHUAN_MAC_PACKAGE = (Resolve-Path '.\build\速传-0.1.3-macOS-arm64.scup').Path
-$env:SUCHUAN_PUBLIC = (Get-Content .\release-public.txt -Raw).Trim()
-go test -count=1 ./internal/update -run TestSignedMacLANRelease
-```
+- 每一对电脑都要单独确认。默认允许双向收发，可以在「我的设备」单独调整，也可以按类型关闭同步。复制密码、验证码或其他敏感内容前，先暂停同步。
+- 设备自动发现使用 mDNS（UDP 5353），传输使用 TCP 47861。请只向可信专用网络开放。若连接失败，检查访客网络隔离、防火墙和本地网络权限，再到「诊断日志」检查连接。
+- 图片和文件会暂存在本机，**缓存没有额外加密**。默认清理目标为 1 GiB，保留一天。当前剪贴板和传输中的内容可能暂时超出容量。详见 [使用限制和本地数据](docs/usage.md)。
 
-也可在装有 Go 的 Apple 芯片 Mac 上进行测试与构建。构建程序会调用系统 `codesign` 临时签名及验证。
+## 更新
+
+从 **0.1.3 或更早版本** 迁移时，请先从托盘或菜单栏退出旧版，手动替换一次程序，保留配置和钥匙串。之后可在「应用设置 → 软件更新」检查 GitHub 正式版。
+
+默认在启动时和每 6 小时检查一次，自动下载后在下次启动时安装。也可以改成仅提醒、空闲时重启，或关闭自动检查。程序会验证发布签名、平台、版本和 SHA-256。检查更新时不发送剪贴板正文、配对数据或设备标识。无法连接 GitHub 时，局域网同步照常工作。
+
+<details>
+<summary>查看软件更新设置</summary>
+
+![软件更新与安装策略](docs/images/updates.png)
+
+</details>
+
+## 参与开发
+
+在 Windows x64 或 Apple 芯片 Mac 上安装 Go 1.27，再从源码构建。普通构建无需发布私钥。
 
 ```sh
-CGO_ENABLED=0 go test -count=1 -timeout 90s ./...
-CGO_ENABLED=0 go run ./cmd/macbundle -version 0.1.3
+git clone https://github.com/Saksk-IT/Suchuan.git
+cd Suchuan
+go mod download
+go test ./...
 ```
 
-Windows 主机上已检查 Mac 目标编译、静态分析、ZIP 权限、签名页与资源摘要。已在本地做协议回环测试及带示例数据的界面交互测试。Mac 原生测试仅完成交叉编译，使用独立的临时剪贴板和内存测试身份。实机验收应覆盖首次打开与钥匙串、网络及剪贴板权限、Windows 与 Mac 双向复制、访达多文件及大文件粘贴、睡眠唤醒与菜单栏退出。
+| 平台 | 打包命令 |
+| --- | --- |
+| Windows x64 · PowerShell 7 | `./build.ps1` |
+| macOS arm64 | `CGO_ENABLED=0 go run ./cmd/macbundle` |
 
-## Windows 版
+[开发与换机接手](CONTRIBUTING.md) · [项目规则](AGENTS.md) · [发版与恢复](docs/releasing.md) · [报告问题](https://github.com/Saksk-IT/Suchuan/issues/new/choose) · [安全问题](SECURITY.md)
 
-Windows 程序运行在登录用户的会话中，使用 Go、Win32、GDI、OLE 和 Windows DPAPI。下文介绍 Windows 版安装、更新、构建及验证。
-
-### 开始试用
-
-请先读 [快速上手](快速上手.txt)。把 [速传.exe](dist/速传.exe) 分别复制到每台 Windows 10 / 11 x64 电脑的本地可写目录。先退出旧的试验程序。新旧协议和配对信息独立，首次使用需要两端一起确认六位数字。
-
-- 首次配对时在一端选择「添加设备」，可自动发现，也可手动输入对方的局域网 IPv4 地址。每一对需要直接互传的电脑都要单独配对。配对后默认允许双向收发，可在「我的设备」调整。设备备注只在本机保存。
-- 默认同步新复制的文字、截图、图片、文件和文件夹。桌面粘贴 PNG 可在「应用设置 → 同步与缓存」关闭。如果聊天应用优先按文件处理截图，可关闭这一项再截一张。
-- 文件仅在接收程序请求内容时下载，包括资源管理器执行粘贴的情况。有些剪贴板管理器会主动请求内容。接收端先将文件保存到临时目录，核对 SHA-256，再通过 OLE 交给目标程序。粘贴大文件需预留缓存和目标文件的磁盘空间。
-- 请勿在粘贴完成前移走或修改原文件。复制其他内容会替换待粘贴的清单。断开或取消后可重新复制粘贴。
-- 临时数据、已配对设备、用户偏好和更新存放在 `%LOCALAPPDATA%\Suchuan` 下。记录和诊断日志只保留在进程内，最多 120 条记录和 200 条日志。缓存含未加密的临时文件和 PNG，默认容量清理目标 1 GB、保留 1 天。正在使用的文件可临时超过容量限制。
-- 暂停后不会补发暂停期间的内容。同步密码或敏感内容前请先暂停。应用会识别部分 Windows 隐私标记，无法判断所有敏感信息。暂停剪贴板同步不会关闭独立的软件更新功能。
-- 右上角关闭默认收起到托盘。托盘可重新打开窗口、暂停或退出。开机启动默认关闭，手动开启后仅写入当前用户的 Run 启动项。
-
-### 诊断
-
-局域网发现使用 mDNS（UDP 5353），同步和更新使用 TCP 47861。仅处理私有、链路本地和回环 IPv4 地址。请只允许可信专用网络访问。多网卡电脑可能显示虚拟网卡地址，手动连接时请确认选择了同一局域网的实际 IP。自动发现被路由器拦截时仍可手动连接。设备不在线时可在「诊断日志」点击「检查连接」。
-
-### Windows 局域网自动更新
-
-每台电脑内置发布公钥。设备使用各自的 Ed25519 密钥和 TLS 1.3 进行认证，设备身份私钥由当前用户的 Windows DPAPI 保护。首次配对码来自本次 TLS 会话。更新包使用单独的发布密钥签名。
-
-1. Windows 0.1.3 和更新版支持 `速传-版本号.scup` 通用包，保留原平台包的导入兼容性。只需在一台 Windows 电脑的「应用设置 → 软件更新」中导入更高版本。导入或下载后程序会核对签名、产品、架构、有效期、版本、大小和 SHA-256。已运行同版本时无需重复导入。
-2. 这台电脑成功升级，通过启动检查后，才会向已经配对的其他设备分享该版本原包。其他设备可继续转发。每一次转发均使用原始签名，单纯复制文件不会触发安装。可以关闭「向已配对设备分享更新包」。
-3. 自动检查在启动、已配对设备上线和每 6 小时进行。默认下载后下次启动安装。也可以只提醒，或选择空闲 30 秒后重启速传。仍在传输、写入剪贴板或等待文件粘贴时会推迟自动重启。若有一台接收方不准备粘贴，可在发送端复制新的内容替换之前的清单。
-4. 更新助手等待旧进程退出，在程序所在目录替换 EXE。新版成功创建原生窗口、注册剪贴板监听、初始化连接和托盘后发出启动信号。失败或 30 秒超时会尝试恢复旧版。上一版的本地备份位于 `%LOCALAPPDATA%\Suchuan\Updates\previous.exe`。启动失败的版本不会反复自动安装。
-
-通用包由一份 Ed25519 签名清单和两份独立签名的平台包组成。外层摘要绑定整个组合，内层分别绑定完整 Windows EXE 和 Mac ZIP。所有版本必须匹配。更新包有效期一年。此版本不包含 Windows Authenticode 签名、在线密钥轮换、云端更新服务或 TUF 元数据。请保留可信的初次分发途径。发布私钥丢失时，需通过可信渠道重新部署包含新公钥的客户端。
-
-### Windows 开发与发布
-
-在 Windows x64 上用 PowerShell 7 和 Go 1.25 或以上版本运行。首次构建需要 Go 模块、Windows 资源工具 rsrc v0.10.2。构建脚本优先使用 PATH 上的 Go，也支持开发机本地已有的 Go 工具链缓存。用户运行 EXE 时不需要这些工具。
-
-```powershell
-go mod verify
-.\release.ps1 -Version 0.1.3 -Notes '填写本次变更说明'
-```
-
-- 以后每次正式发布都使用 `release.ps1`，版本号必须递增。脚本先检查代码，构建两端，验签并用隔离目录实测通用包分发，成功后自动写入当前开发用户的速传更新目录。加 `-NoImport` 可仅构建与验证。独立平台构建脚本的签名包放在 `build` 目录，`dist` 只分发一个同版本通用包和两套安装 ZIP。
-- 本机原版 0.1.2 在下次启动时读取待安装包。0.1.3 起，正在运行的开发端也会识别刚完成的发布。保留用户的安装策略，不强制终止正在传输的任务。安装通过启动检查后才会分享新版 Windows 包，Mac 包按系统单独取用。
-- 仅发布机保有 `%LOCALAPPDATA%\SuchuanPublisher\release-key.dpapi`。本项目已初始化公钥 `release-public.txt`。请勿向接收端分发发布工具或私钥。DPAPI 文件绑定 Windows 用户环境，单独复制密钥文件不能保证能在另一台电脑恢复。
-- `build.ps1` 先核对公钥，再生成图标、清单、GUI 程序和签名包，并逐字节核对包内程序。每次实际发布请使用递增的三段版本号。只在全新独立的项目首次建立发布身份时使用 `-InitializePublisher`。
-- 可不读取密钥单独验包。示例适用于当前交付物。
-
-```powershell
-$pub = (Get-Content .\release-public.txt -Raw).Trim()
-go run ./cmd/publisher -universal -verify .\dist\速传-0.1.3.scup -public $pub -version 0.1.3
-```
-
-核心目录为 `internal/lan`（发现、配对与加密连接）、`internal/clip`（系统剪贴板和虚拟文件）、`internal/core`（内容传输与缓存）、`internal/update`（签名和安装恢复）、`internal/ui`（原生窗口与托盘）。第三方声明随 EXE 嵌入，可在「关于速传」打开。另见 [第三方声明](internal/ui/ThirdPartyNotices.txt)。
-
-### Windows 本机验证与待实测范围
-
-- Windows 本机回环测试使用独立临时身份、真实 TLS 连接和测试剪贴板，覆盖双向中文 30 轮、迟到的图片、文件夹按需传输、缓存复用、撤销权限和第三台电脑不取文件内容。
-- 原生接口测试覆盖 DIB 方向、透明度、PNG、文件拖放格式、OLE 文件清单和按索引读取 IStream。隐藏窗口测试覆盖欢迎页、设备改名、页面切换和开关。界面测试图使用示例数据，可通过设置 `SUCHUAN_SHOTS` 输出。
-- 更新测试覆盖签名、防篡改、过期、版本回退保护、三节点接力和通知策略。单独的进程测试用临时程序模拟健康和故障启动，实际执行替换、启动检查、失败恢复。
-- 当前 Windows 会话无法创建独立的非交互窗口站，系统剪贴板端到端测试会明确跳过，绝不回退到日常使用的剪贴板。正式替换旧版前，请在真实电脑验证 Win+Shift+S、微信或 QQ 截图、画图粘贴、桌面 PNG、多文件、睡眠唤醒和防火墙。两台实机的延迟与大文件速度仍待测量。
-- UTF-8 文字上限 4 MiB，HTML 片段另限 8 MiB，PNG 64 MiB，图片 33,554,432 像素。网络共享路径、重解析点和断点续传暂不支持。
-- 可选验收测试使用独立临时文件。设置 `SUCHUAN_LARGE_TEST=1` 可执行超过 4 GiB 的回环传输，设置 `SUCHUAN_MANY_TEST=1` 可执行 10,001 个小文件的传输与清理。
-
+本项目采用 [MIT 许可证](LICENSE)。随程序分发的依赖适用各自的许可，见 [第三方声明](internal/ui/ThirdPartyNotices.txt) 和 [purego 许可](https://github.com/ebitengine/purego/blob/v0.11.3/LICENSE)。

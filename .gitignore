@@ -7,3 +7,22 @@
 *.scup
 *.test
 
+# Credentials, local state and scratch files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+*.pending
+devices.json
+settings.json
+/Cache/
+/Updates/
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
