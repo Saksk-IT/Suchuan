@@ -22,7 +22,9 @@ try {
     $stage = "build/windows-$Version"
     New-Item -ItemType Directory -Path $out,$stage -Force | Out-Null
     $env:GOBIN = (Resolve-Path -LiteralPath 'build').Path
-    Invoke-BuildTool go @('install','github.com/akavel/rsrc@v0.10.2')
+    if (-not (Test-Path -LiteralPath "$env:GOBIN/rsrc.exe")) {
+        Invoke-BuildTool go @('install','github.com/akavel/rsrc@v0.10.2')
+    }
     Invoke-BuildTool go @('run','./cmd/icon')
     Invoke-BuildTool "$env:GOBIN/rsrc.exe" @('-arch','amd64','-manifest','cmd/suchuan/suchuan.manifest','-ico','cmd/suchuan/suchuan.ico','-o','cmd/suchuan/resource_windows_amd64.syso')
     $exe = "$out/Suchuan-Windows-x64.exe"

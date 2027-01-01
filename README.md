@@ -8,7 +8,6 @@
 
 <p align="center">
   <a href="https://github.com/Saksk-IT/Suchuan/releases/latest"><img src="https://img.shields.io/github/v/release/Saksk-IT/Suchuan?label=Release&color=2563eb" alt="最新正式版"></a>
-  <a href="https://github.com/Saksk-IT/Suchuan/actions/workflows/ci.yml"><img src="https://github.com/Saksk-IT/Suchuan/actions/workflows/ci.yml/badge.svg" alt="Windows 与 macOS 测试"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-18875f" alt="MIT 许可证"></a>
 </p>
 
@@ -43,7 +42,7 @@
 | 网页文字、表格 | 在编辑器或表格软件里粘贴，支持常见 HTML 样式和单元格。需要保留公式、宏或完整排版时请传原文件。 |
 | 截图与图片 | 在聊天框或画图应用中粘贴图像，也可在文件夹里粘贴成 PNG。聊天软件优先按附件处理时，可关闭 PNG 文件选项。 |
 | 文件与文件夹 | 在资源管理器或访达的目标目录粘贴。复制时先发送清单，接收端读取文件时再传内容。 |
-| 聊天附件、网页上传 | 在接收端的「传输记录」里点「准备文件」，完成后粘贴，或点「打开文件夹」拖入。 |
+| 聊天附件、网页上传 | Windows 上直接粘贴，较大的文件会转到后台准备，收到提示后再粘贴一次。在 Mac 上，或遇到只支持拖放的网站，可先在「传输记录」里点「准备文件」，完成后粘贴，或点「打开文件夹」拖入。 |
 
 **文件传完之前**，请保持两端在线，保留原文件和当前剪贴板。有些剪贴板管理器会提前读取文件。更多操作见 [Windows 指南](快速上手.txt) 和 [Mac 指南](Mac快速上手.txt)。
 
@@ -82,8 +81,8 @@ go test ./...
 | Windows x64 · PowerShell 7 | `./build.ps1` |
 | macOS arm64 | `CGO_ENABLED=0 go run ./cmd/macbundle` |
 
-正式版由 GitHub Actions 在 Windows 和 Mac 上分别构建。签名和发布分步执行，发布后再从公开地址下载并验证两端更新。
+正式版在本机构建和签名后上传到 GitHub Releases，再从公开地址下载回来校验。
 
-[开发与换机接手](CONTRIBUTING.md) · [项目规则](AGENTS.md) · [发版与恢复](docs/releasing.md) · [报告问题](https://github.com/Saksk-IT/Suchuan/issues/new/choose) · [安全问题](SECURITY.md)
+[开发说明](CONTRIBUTING.md) · [发版说明](docs/releasing.md) · [安全问题](SECURITY.md)
 
 本项目采用 [MIT 许可证](LICENSE)。随程序分发的依赖适用各自的许可，见 [第三方声明](internal/ui/ThirdPartyNotices.txt) 和 [purego 许可](https://github.com/ebitengine/purego/blob/v0.11.3/LICENSE)。

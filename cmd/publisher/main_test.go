@@ -7,33 +7,35 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
-	"encoding/hex"
 	"os"
-	"strings"
+	"path/filepath"
 	"testing"
+
+	"suchuan/internal/secure"
 )
 
 func TestSigningKey(t *testing.T) {
-	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	path := filepath.Join(t.TempDir(), "release-key.dpapi")
+	if _, err := signingKey(path, nil); err == nil {
+		t.Fatal("accepted a missing key")
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("created a new signing identity")
+	}
+	want, err := secure.Key(path, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, value := range []string{"", "not-hex", strings.Repeat("ab", 31), strings.Repeat("ab", 32), strings.Repeat("ab", 64)} {
-		t.Setenv(seedEnv, value)
-		if k, e := signingKey(pub); e == nil || k != nil {
-			t.Fatal("accepted invalid or unrelated key")
-		}
-		if _, ok := os.LookupEnv(seedEnv); ok {
-			t.Fatal("signing environment retained")
-		}
+	key, err := signingKey(path, want.Public().(ed25519.PublicKey))
+	if err != nil || !key.Equal(want) {
+		t.Fatal("signing identity not preserved", err)
 	}
-	t.Setenv(seedEnv, hex.EncodeToString(priv.Seed()))
-	key, err := signingKey(pub)
-	if err != nil || !key.Equal(priv) {
-		t.Fatal("signing identity not preserved")
+	other, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, ok := os.LookupEnv(seedEnv); ok {
-		t.Fatal("signing environment retained")
+	if k, e := signingKey(path, other); e == nil || k != nil {
+		t.Fatal("accepted an unrelated key")
 	}
 }
 
@@ -69,11 +71,5 @@ func TestPortableZip(t *testing.T) {
 		if checkWindowsZip(makeZip(entry), exe) == nil {
 			t.Fatal("unexpected zip member", entry)
 		}
-	}
-}
-
-func TestRejectUnknownBuild(t *testing.T) {
-	if checkRevision([]byte("unknown"), strings.Repeat("0", 40)) == nil || checkRevision(nil, "") == nil {
-		t.Fatal("bad build accepted")
 	}
 }
