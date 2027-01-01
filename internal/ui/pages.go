@@ -456,7 +456,7 @@ func (v *screen) history(p *paint, x, w int) {
 		hint = "可按 Ctrl+V 粘贴，或打开文件夹拖入上传区"
 		p.button("openfiles", "打开文件夹", x+w-225, 92, 113, true)
 	} else if v.canPrepare {
-		hint = "粘贴到聊天或网页前，可先准备文件"
+		hint = "可直接粘贴到文件夹、聊天和网页，大文件可先准备"
 		p.button("prepare", "准备文件", x+w-216, 92, 104, true)
 	} else if v.preparing {
 		hint = "正在准备文件，请保持两台设备在线"

@@ -57,7 +57,10 @@ type Item struct {
 	Files    []Entry
 	Local    []string
 	// Pull downloads one file from the current offer, after a paste request.
-	Pull     func(index int) (string, error)
+	Pull func(index int) (string, error)
+	// Drop returns verified local paths for programs that cannot read virtual
+	// files. It runs after a paste request and gives up after a short wait.
+	Drop     func() ([]string, error)
 	Allowed  func() bool
 	PNGPath  string
 	CacheDir string

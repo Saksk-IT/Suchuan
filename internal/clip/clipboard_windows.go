@@ -384,8 +384,15 @@ func (b *Board) changed() {
 		}
 	}()
 }
+
+// Rendering a delayed format also advances the sequence number. Real paths may
+// still replace the offer they belong to, which carries our marker. A newer
+// copy has no marker, and a newer offer revokes Allowed.
+func stale(d Item, seq uint32) bool {
+	return Seq() != seq && !(d.Kind == Files && len(d.Local) > 0 && d.Allowed != nil && has(fmtMarker))
+}
 func (b *Board) install(d Item, seq uint32) error {
-	if d.Allowed != nil && !d.Allowed() || Seq() != seq {
+	if d.Allowed != nil && !d.Allowed() || stale(d, seq) {
 		return Invalid
 	}
 	if d.Kind == Files && len(d.Local) == 0 {
@@ -421,7 +428,7 @@ func (b *Board) install(d Item, seq uint32) error {
 	if !open(b.hwnd) {
 		return errors.New("剪贴板被占用")
 	}
-	if Seq() != seq || d.Allowed != nil && !d.Allowed() {
+	if stale(d, seq) || d.Allowed != nil && !d.Allowed() {
 		closeClipboard.Call()
 		return Invalid
 	}

@@ -80,11 +80,11 @@ func (a *Engine) pullConnection(d *dest, id string, f lan.Frame) (net.Conn, erro
 	return a.Node.Open(context.Background(), id, f)
 }
 
-func (a *Engine) attachFiles(d *clip.Item, r Record, remoteToken string, extended bool) {
+func (a *Engine) attachFiles(d *clip.Item, r Record, remoteToken string, extended bool) *dest {
 	// A locally generated directory per offer keeps cleanup independent of the
 	// sender and of every previously pasted batch.
 	d.CacheDir = filepath.Join(a.Cache, "sc-batch-"+token())
-	ds := &dest{cached: map[int]string{}, dir: d.CacheDir, active: d.Allowed, reuse: extended && len(d.Files) > 1}
+	ds := &dest{item: d, cached: map[int]string{}, dir: d.CacheDir, active: d.Allowed, reuse: extended && len(d.Files) > 1}
 	report := func(err error) error {
 		if errors.Is(err, clip.ErrSpace) {
 			a.Log(clip.ErrSpace.Error())
@@ -115,11 +115,10 @@ func (a *Engine) attachFiles(d *clip.Item, r Record, remoteToken string, extende
 			return
 		}
 		a.mu.Lock()
-		if a.current == r.Key && a.activeBatch == d.CacheDir {
-			a.prepared = filepath.Dir(root)
-		}
+		ds.prepared = filepath.Dir(root)
 		a.mu.Unlock()
 	}
+	d.Drop = func() ([]string, error) { return a.drop(ds) }
 	d.Pull = func(i int) (string, error) {
 		if i < 0 || i >= len(d.Files) || d.Files[i].Dir || !d.Allowed() {
 			return "", lan.ErrState
@@ -127,57 +126,175 @@ func (a *Engine) attachFiles(d *clip.Item, r Record, remoteToken string, extende
 		path, err := a.download(ds, r, remoteToken, i, d.Files)
 		return path, report(err)
 	}
+	return ds
 }
 
 func (a *Engine) PreparedDir() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.prepared
+	if a.offer == nil {
+		return ""
+	}
+	return a.offer.prepared
 }
 
-func (a *Engine) Preparing() bool { a.mu.Lock(); defer a.mu.Unlock(); return a.preparing }
+func (a *Engine) Preparing() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.offer != nil && a.offer.run != nil && a.offer.prepared == ""
+}
 func (a *Engine) CanPrepare() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.offer != nil && a.prepared == "" && !a.preparing
+	return a.canPrepareLocked()
+}
+func (a *Engine) canPrepareLocked() bool {
+	return a.offer != nil && a.offer.run == nil && a.offer.prepared == ""
 }
 
-// Windows Explorer can use the lazy OLE stream. Chat and browser clients
-// often need CF_HDROP. Download only after the user requests preparation.
+// Notice returns the latest paste hint once, for a system notification.
+func (a *Engine) Notice() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	s := a.notice
+	a.notice = ""
+	return s
+}
+func (a *Engine) noticeLocked(msg string) {
+	a.notice = msg
+	a.noteLocked(msg)
+}
+
+// A browser reads the clipboard on its UI thread. Windows marks a window as
+// not responding after five seconds, so a longer transfer must not block it.
+const pasteWait = 4 * time.Second
+
+// One staging run serves 准备文件 and every program that asks for real paths.
+// When publish is set, the verified paths replace the offer on the clipboard.
+// late means that a paste gave up waiting, so the next one must not block.
+type staging struct {
+	done          chan struct{}
+	paths         []string
+	err           error
+	publish, late bool
+	seq           uint32
+}
+
+// PrepareFiles downloads the batch ahead of a paste. Explorer can use the lazy
+// OLE stream, and smaller batches can go straight into a browser or a chat.
 func (a *Engine) PrepareFiles() bool {
 	a.mu.Lock()
-	d := a.offer
-	if d == nil || a.prepared != "" || a.preparing {
-		a.mu.Unlock()
+	defer a.mu.Unlock()
+	if !a.canPrepareLocked() {
 		return false
 	}
-	a.preparing = true
-	seq := a.seq()
+	a.publishLocked(a.stageLocked(a.offer))
+	return true
+}
+
+func (a *Engine) publishLocked(s *staging) {
+	if !s.publish {
+		s.publish, s.seq = true, a.seq()
+	}
+}
+
+func (a *Engine) stageLocked(ds *dest) *staging {
+	if ds.run != nil {
+		return ds.run
+	}
+	s := &staging{done: make(chan struct{})}
+	ds.run = s
 	a.work.Add(1)
-	a.mu.Unlock()
 	go func() {
 		defer a.work.Add(-1)
-		paths, err := clip.StageFiles(*d)
-		if err == nil && d.Allowed() {
-			ready := *d
-			ready.Local = paths
-			err = a.Board.Write(ready, seq)
-			d.Prepared(paths[0])
-			if err == nil {
-				a.Log("文件已准备好，可直接粘贴，或打开文件夹拖入上传区")
-			} else {
-				a.Log("文件已准备好，可打开文件夹拖入目标应用")
-				err = nil
-			}
-		}
+		paths, err := clip.StageFiles(*ds.item)
 		a.mu.Lock()
-		defer a.mu.Unlock()
-		if a.offer == d {
-			a.preparing = false
-			if err != nil && !errors.Is(err, clip.ErrSpace) {
-				a.noteLocked("准备失败，请确认连接和磁盘空间后重试")
+		s.paths, s.err = paths, err
+		if err != nil {
+			// Leave the offer in place so that the next paste can retry.
+			ds.run = nil
+			const failed = "准备失败，请确认连接和磁盘空间后重试"
+			if a.offer == ds && s.late {
+				a.noticeLocked(failed)
+			} else if a.offer == ds && !errors.Is(err, clip.ErrSpace) {
+				a.noteLocked(failed)
 			}
 		}
+		publish := s.publish
+		close(s.done)
+		a.mu.Unlock()
+		if err != nil {
+			return
+		}
+		if publish {
+			a.publish(ds, s)
+		}
+		ds.item.Prepared(paths[0])
 	}()
+	return s
+}
+
+func (a *Engine) publish(ds *dest, s *staging) {
+	ready := *ds.item
+	ready.Local = s.paths
+	err := a.Board.Write(ready, s.seq)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.offer != ds {
+		return
+	}
+	if err == nil {
+		a.noticeLocked("文件已准备好，可直接粘贴，或打开文件夹拖入上传区")
+	} else {
+		a.noticeLocked("文件已准备好，可在传输记录中打开文件夹拖入目标应用")
+	}
+}
+
+// drop answers a program that asked for real paths while pasting. A batch that
+// takes longer keeps downloading and is published for the next paste.
+func (a *Engine) drop(ds *dest) ([]string, error) {
+	if !ds.item.Allowed() {
+		return nil, lan.ErrState
+	}
+	a.mu.Lock()
+	s := a.stageLocked(ds)
+	wait := a.pasteWait
+	if s.late {
+		wait = 0
+	}
+	a.mu.Unlock()
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-s.done:
+	case <-timer.C:
+		if a.giveUp(s) {
+			return nil, lan.ErrState
+		}
+	}
+	if s.err != nil {
+		return nil, s.err
+	}
+	if !ds.item.Allowed() {
+		return nil, lan.ErrState
+	}
+	return s.paths, nil
+}
+
+// giveUp hands an unfinished run over to the background, unless it finished
+// at the last moment.
+func (a *Engine) giveUp(s *staging) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	select {
+	case <-s.done:
+		return false
+	default:
+	}
+	if !s.late {
+		s.late = true
+		a.publishLocked(s)
+		a.noticeLocked("文件还在传输，准备好后会提示，请届时再粘贴一次")
+	}
 	return true
 }

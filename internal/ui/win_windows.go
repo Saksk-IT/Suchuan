@@ -318,10 +318,16 @@ func (a *app) timer() {
 	if stage != a.version.Stage && a.hasUpdate() {
 		a.trayIcon(1, "发现可用更新，请在应用设置中查看。")
 	}
+	// Read the hint after refreshData so that a finished batch shows only the
+	// more useful of the two notifications.
+	notice := a.engine.Notice()
+	if notice != "" && a.cfg.Notify {
+		a.trayIcon(1, notice+"。")
+	}
 	for _, r := range a.rows {
-		if r.Status == "已传完" && !a.previousDone[r.Key] {
+		if r.Status == "已传完" && !a.previousDone[r.Key] && (notice != "" || !a.preparing) {
 			a.previousDone[r.Key] = true
-			if a.cfg.Notify && time.Since(r.At) < 24*time.Hour {
+			if notice == "" && a.cfg.Notify && time.Since(r.At) < 24*time.Hour {
 				a.trayIcon(1, "文件已传完，校验通过。")
 			}
 		}

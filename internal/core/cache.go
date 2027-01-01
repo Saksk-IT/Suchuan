@@ -217,6 +217,4 @@ func (a *Engine) retireLocked() {
 	}
 	a.activeBatch = ""
 	a.offer = nil
-	a.prepared = ""
-	a.preparing = false
 }

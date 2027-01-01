@@ -137,7 +137,7 @@ func (v *screen) settings(p *paint, x, w int) {
 		y := p.group("使用方式", x, 295, w,
 			setting{"info", "文字、表格和图片", "同步文字、常用格式和表格，粘贴时自动适配。", "text", false, ""},
 			setting{"info", "截图", "可粘贴为图片，也可在桌面生成 PNG 文件。", "picture", false, ""},
-			setting{"info", "文件与文件夹", "粘贴时传输。聊天或上传前可在传输记录中准备文件。", "folder", false, ""})
+			setting{"info", "文件与文件夹", "粘贴时传输，可直接贴进文件夹、聊天和网页。", "folder", false, ""})
 		p.icon("shield", x+9, y, 16, p.green)
 		p.t("仅与已配对电脑同步。复制敏感内容前请暂停。", x+25, y, w-155, 13, p.secondary, false)
 		p.link("notices", "第三方软件声明", x+w-117, y, 117)

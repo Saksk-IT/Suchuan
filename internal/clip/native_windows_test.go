@@ -131,13 +131,19 @@ type unknown struct{ table *[12]uintptr }
 
 func testVirtualFile(t *testing.T, b *Board, path string, data []byte) {
 	t.Helper()
-	pulls := 0
+	pulls, drops := 0, 0
+	asks := explorerAsks
+	defer func() { explorerAsks = asks }()
+	explorerAsks = func() bool { return false }
 	it := Item{Kind: Files, Files: []Entry{{Path: "资料", Dir: true}, {Path: `资料\图片.png`, Size: int64(len(data))}}, Pull: func(i int) (string, error) {
 		pulls++
 		if i != 1 {
 			return "", Invalid
 		}
 		return path, nil
+	}, Drop: func() ([]string, error) {
+		drops++
+		return []string{path}, nil
 	}}
 	var obj *unknown
 	if b == nil {
@@ -176,7 +182,7 @@ func testVirtualFile(t *testing.T, b *Board, path string, data []byte) {
 	}
 	desc := getMedium(fmtDescriptor, -1, hglobal)
 	ole.NewProc("ReleaseStgMedium").Call(uintptr(unsafe.Pointer(&desc)))
-	if pulls != 0 {
+	if pulls != 0 || drops != 0 {
 		t.Fatal("file read before paste")
 	}
 	streamData := getMedium(fmtContents, 1, stream)
@@ -189,7 +195,43 @@ func testVirtualFile(t *testing.T, b *Board, path string, data []byte) {
 	if int32(hr) < 0 || int(n) != len(data) || !bytes.Equal(got, data) || pulls != 1 {
 		t.Fatalf("IStream.Read: %#x bytes %d, pulled %d", hr, n, pulls)
 	}
-	t.Log("OLE descriptor and indexed FileContents IStream read on demand passed")
+	// Browsers and chat windows read real paths instead of the stream.
+	drop := getMedium(cfDrop, -1, hglobal)
+	var name [300]uint16
+	length, _, _ := shell.NewProc("DragQueryFileW").Call(drop.Value, 0, uintptr(unsafe.Pointer(&name[0])), uintptr(len(name)))
+	ole.NewProc("ReleaseStgMedium").Call(uintptr(unsafe.Pointer(&drop)))
+	if length == 0 || windows.UTF16ToString(name[:]) != path || drops != 1 || pulls != 1 {
+		t.Fatalf("CF_HDROP on demand: drops %d, pulls %d", drops, pulls)
+	}
+	t.Log("OLE descriptor, indexed FileContents IStream and CF_HDROP read on demand passed")
+	if b == nil {
+		return
+	}
+	// The same read through the plain clipboard API, as a browser does it.
+	before := Seq()
+	if !open(b.hwnd) {
+		t.Fatal("OpenClipboard")
+	}
+	names, private := paths(), has(fmtPrivate)
+	closeClipboard.Call()
+	if len(names) != 1 || names[0] != path || !private {
+		t.Fatal("delayed CF_HDROP", names, private)
+	}
+	// Rendering may advance the sequence. The batch can still be replaced by
+	// its own verified paths, but never after another program has copied.
+	it.Local, it.Allowed = []string{path}, func() bool { return true }
+	if err := b.install(it, before); err != nil {
+		t.Fatal("publish after rendering", err)
+	}
+	if !open(b.hwnd) {
+		t.Fatal("OpenClipboard")
+	}
+	user.NewProc("EmptyClipboard").Call()
+	put(cfText, wide("newer"))
+	closeClipboard.Call()
+	if b.install(it, before) == nil {
+		t.Fatal("replaced a newer copy")
+	}
 }
 func TestOLEDataObject(t *testing.T) {
 	runtime.LockOSThread()

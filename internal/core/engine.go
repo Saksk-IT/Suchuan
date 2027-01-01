@@ -83,6 +83,11 @@ type dest struct {
 	conn    net.Conn
 	last    time.Time
 	idle    *time.Timer
+
+	// Engine.mu guards these. mu is held for the length of a download.
+	item     *clip.Item
+	run      *staging
+	prepared string
 }
 type Board interface {
 	Write(clip.Item, uint32) error
@@ -117,9 +122,9 @@ type Engine struct {
 	inUse       map[string]int
 	retired     map[string]time.Time
 	activeBatch string
-	offer       *clip.Item
-	prepared    string
-	preparing   bool
+	offer       *dest
+	notice      string
+	pasteWait   time.Duration
 	space       func(string) (uint64, error)
 	staging     atomic.Bool
 }
@@ -131,7 +136,7 @@ func New(dir string) (*Engine, error) {
 	if e != nil {
 		return nil, e
 	}
-	a := &Engine{Node: node, Dir: dir, Cache: filepath.Join(dir, "Cache"), nonce: token(), orders: map[string]uint64{}, jobs: map[string]map[uint64]context.CancelFunc{}, seq: clip.Seq, space: freeSpace, cleanup: make(chan struct{}, 1), inUse: make(map[string]int), retired: make(map[string]time.Time)}
+	a := &Engine{Node: node, Dir: dir, Cache: filepath.Join(dir, "Cache"), nonce: token(), orders: map[string]uint64{}, jobs: map[string]map[uint64]context.CancelFunc{}, seq: clip.Seq, space: freeSpace, cleanup: make(chan struct{}, 1), inUse: make(map[string]int), retired: make(map[string]time.Time), pasteWait: pasteWait}
 	if e = os.MkdirAll(a.Cache, 0700); e != nil {
 		return nil, e
 	}
@@ -566,8 +571,9 @@ func (a *Engine) receive(p lan.Peer, f lan.Frame, c net.Conn) {
 	}
 	r := Record{Key: f.Token + "/" + p.ID, Peer: p.ID, Name: p.Name, Label: d.Label(), Size: d.Total()}
 	d.Allowed = func() bool { return a.allowed(p.ID, m.Kind, false) && a.epoch.Load() == epoch }
+	var ds *dest
 	if m.Kind == clip.Files {
-		a.attachFiles(&d, r, f.Token, p.Extended)
+		ds = a.attachFiles(&d, r, f.Token, p.Extended)
 	}
 	if !d.Allowed() {
 		if d.PNGPath != "" {
@@ -595,7 +601,7 @@ func (a *Engine) receive(p lan.Peer, f lan.Frame, c net.Conn) {
 		a.activeImage = d.PNGPath
 		if m.Kind == clip.Files {
 			a.current = r.Key
-			a.offer = &d
+			a.offer = ds
 			a.activeBatch = d.CacheDir
 		}
 	}

@@ -4,7 +4,9 @@ package clip
 
 import (
 	"os"
+	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -110,8 +112,16 @@ func dataSet(o *dataObject, f *format, s *storage, dispose uintptr) uintptr {
 	}
 	return 0
 }
-func formats() []format {
-	return []format{{fmtDescriptor, 0, 1, -1, hglobal}, {fmtContents, 0, 1, -1, stream | hglobal}, {fmtEffect, 0, 1, -1, hglobal}, {fmtMarker, 0, 1, -1, hglobal}}
+
+// Explorer copies with the first format it knows, so the streamed files stay
+// ahead of CF_HDROP. Browsers and chat windows only look for CF_HDROP. Reading
+// it starts a download, so clipboard managers are asked to leave it alone.
+func (o *dataObject) formats() []format {
+	a := []format{{fmtDescriptor, 0, 1, -1, hglobal}, {fmtContents, 0, 1, -1, stream | hglobal}, {fmtEffect, 0, 1, -1, hglobal}, {fmtMarker, 0, 1, -1, hglobal}}
+	if o.data.Drop != nil {
+		a = append(a, format{cfDrop, 0, 1, -1, hglobal}, format{fmtPrivate, 0, 1, -1, hglobal})
+	}
+	return a
 }
 func enumerate(o *dataObject, dir uintptr, out *uintptr) uintptr {
 	if out == nil {
@@ -121,16 +131,49 @@ func enumerate(o *dataObject, dir uintptr, out *uintptr) uintptr {
 	if dir != 1 {
 		return notImpl
 	}
-	a := formats()
+	a := o.formats()
 	r, _, _ := shEnum.Call(uintptr(len(a)), uintptr(unsafe.Pointer(&a[0])), uintptr(unsafe.Pointer(out)))
 	runtime.KeepAlive(a)
 	return r
+}
+
+// Explorer probes CF_HDROP several times before it streams the files, and does
+// fine without it. Answering would stall a large paste for no benefit.
+var explorerAsks = func() bool {
+	// A program that renders a format directly has the clipboard open. Calls
+	// through OLE may not, but a paste always comes from the active window.
+	self := windows.GetCurrentProcessId()
+	for _, name := range []string{"GetOpenClipboardWindow", "GetForegroundWindow"} {
+		var pid uint32
+		if h, _, _ := user.NewProc(name).Call(); h != 0 {
+			windows.GetWindowThreadProcessId(windows.HWND(h), &pid)
+		}
+		if pid != 0 && pid != self {
+			return isExplorer(pid)
+		}
+	}
+	return false
+}
+
+func isExplorer(pid uint32) bool {
+	p, e := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if e != nil {
+		return false
+	}
+	defer windows.CloseHandle(p)
+	var buf [windows.MAX_LONG_PATH]uint16
+	n := uint32(len(buf))
+	dir, e := windows.GetWindowsDirectory()
+	if e != nil || windows.QueryFullProcessImageName(p, 0, &buf[0], &n) != nil {
+		return false
+	}
+	return strings.EqualFold(windows.UTF16ToString(buf[:n]), filepath.Join(dir, "explorer.exe"))
 }
 func dataQuery(o *dataObject, f *format) uintptr {
 	if f == nil {
 		return badArg
 	}
-	for _, v := range formats() {
+	for _, v := range o.formats() {
 		if f.ID == v.ID {
 			if f.Medium&v.Medium == 0 {
 				return badMedium
@@ -183,10 +226,19 @@ func dataGet(o *dataObject, f *format, s *storage) uintptr {
 	}
 	var b []byte
 	switch f.ID {
-	case fmtMarker, fmtEffect:
+	case fmtMarker, fmtEffect, fmtPrivate:
 		b = []byte{1, 0, 0, 0}
 	case fmtDescriptor:
 		b = descriptors(o.data.Files)
+	case cfDrop:
+		if explorerAsks() {
+			return readFail
+		}
+		names, e := o.data.Drop()
+		if e != nil || len(names) == 0 {
+			return readFail
+		}
+		b = fileList(names)
 	case fmtContents:
 		i := int(f.Index)
 		if i < 0 && len(o.data.Files) == 1 {
